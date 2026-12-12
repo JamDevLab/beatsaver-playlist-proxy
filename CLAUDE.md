@@ -34,4 +34,4 @@ pytest and ruff settings live in `pyproject.toml`, which is also the version sou
 ## Decisions
 
 - License: AGPL-3.0-or-later, because this is a self-hosted network service; contributions are inbound = outbound, no CLA (no dual license planned).
-- Code of Conduct: kept (CODE_OF_CONDUCT.md), reports go through GitHub's report content or a private security advisory.
+- No Code of Conduct (not needed for this project).
