@@ -6,6 +6,10 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ## [Unreleased]
 
+### Changed
+
+- The quick start keeps the login in a `.env` file instead of the compose file; the repository's `docker-compose.yml` uses the published image.
+
 ## [0.1.0] - 2026-12-12
 
 ### Added

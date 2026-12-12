@@ -6,6 +6,10 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 
 ## [Unreleased]
 
+### Geändert
+
+- Der Schnellstart legt den Login in eine `.env`-Datei statt in die Compose-Datei; die `docker-compose.yml` im Repo nutzt das veröffentlichte Image.
+
 ## [0.1.0] - 2026-12-12
 
 ### Neu

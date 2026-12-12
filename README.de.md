@@ -41,23 +41,30 @@ kümmert sich nur um die durch Anmeldung geschützte Playlist-Datei.
 
 ## Schnellstart
 
-Speichere dies als `docker-compose.yml`, trage deine Werte ein und führe
-`docker compose up -d` aus:
+Lege einen Ordner mit zwei Dateien an. Zuerst `.env` mit deinem Login und den
+Einstellungen; nur du solltest sie lesen dürfen (`chmod 600 .env`):
+
+```ini
+BEATSAVER_USERNAME=your-username
+BEATSAVER_PASSWORD=your-password
+# ID from https://beatsaver.com/playlists/<ID>; several IDs comma-separated
+PLAYLIST_ID=123456
+# Address under which Beat Saber reaches this proxy (LAN IP of the Docker host)
+SERVER_BASE_URL=http://192.168.1.10:5000
+```
+
+Dann daneben `docker-compose.yml`, und starte mit `docker compose up -d`:
 
 ```yaml
 services:
   beatsaver-proxy:
     image: ghcr.io/jamdevlab/beatsaver-playlist-proxy:0.1
     container_name: beatsaver-proxy
-    environment:
-      BEATSAVER_USERNAME: your-username
-      BEATSAVER_PASSWORD: your-password
-      PLAYLIST_ID: "123456"                    # from beatsaver.com/playlists/<ID>
-      SERVER_BASE_URL: http://192.168.1.10:5000  # LAN IP of the Docker host
+    env_file: .env                           # login and settings from the file above
     ports:
       - "5000:5000"
     volumes:
-      - beatsaver-data:/data                   # keeps login cookies across restarts
+      - beatsaver-data:/data                 # keeps login cookies across restarts
     restart: unless-stopped
     # Hardening: unprivileged user, no extra capabilities, read-only filesystem
     user: "1000:1000"
@@ -81,6 +88,7 @@ Aus einem Klon, mit Docker (Einstellungen in `.env`):
 
 ```bash
 cp .env.example .env
+chmod 600 .env
 docker compose up -d --build
 ```
 
