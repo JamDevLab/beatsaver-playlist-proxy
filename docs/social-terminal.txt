@@ -1,0 +1,7 @@
+$ docker compose up -d
+$ curl -s http://192.168.1.10:5000/health
+{"status":"ok"}
+$ curl -s http://192.168.1.10:5000/playlist.bplist | jq .customData
+{
+  "syncURL": "http://192.168.1.10:5000/playlist.bplist/download"
+}

@@ -1,0 +1,51 @@
+name: Fehler melden (Bug report)
+description: Etwas funktioniert nicht wie erwartet / Something does not work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Sicherheitslücken bitte privat melden (siehe SECURITY.md). Keine echten Daten, Passwörter oder Tokens in Logs. / Please report security issues privately (see SECURITY.md). No real data, passwords or tokens in logs.
+  - type: textarea
+    id: what
+    attributes:
+      label: Was ist passiert? (What happened?)
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Schritte zum Nachstellen (Steps to reproduce)
+      placeholder: |
+        1. ...
+        2. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Was hast du erwartet? (Expected behavior)
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App-Version
+      description: "Image-Tag oder Release-Version / image tag or release version"
+      placeholder: z. B. 0.1.0
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Umgebung (Environment)
+      description: "Docker-Host, Architektur, Quest/PC / Docker host, architecture, Quest or PC"
+      placeholder: "z. B. Docker auf Synology (arm64), Quest 3"
+    validations:
+      required: true
+  # Add project-specific fields here (dropdowns for modes, models, ...).
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs oder Screenshots (optional)
+      render: shell

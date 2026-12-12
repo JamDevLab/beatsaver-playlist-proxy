@@ -1,0 +1,21 @@
+# Changelog
+
+**English** · [Deutsch](CHANGELOG.de.md)
+
+All notable changes are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-12
+
+### Added
+
+- Logs into BeatSaver and serves login-protected playlists so Beat Saber can sync them.
+- Rewrites only the playlist's `syncURL` to point at the proxy.
+- Several playlists via comma-separated `PLAYLIST_ID` (`/playlist/<id>.bplist`); the first one is also served at `/playlist.bplist`.
+- Cache with automatic re-login when the session expires (401, 403, 404 or a login page instead of a playlist), and fallback to the last good copy when BeatSaver is unreachable. Invalid answers are never cached.
+- Login cookies are persisted as JSON in `/data`.
+- Docker image for amd64 and arm64 with healthcheck and a `/health` endpoint.
+
+[Unreleased]: https://github.com/JamDevLab/beatsaver-playlist-proxy/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/JamDevLab/beatsaver-playlist-proxy/releases/tag/v0.1.0

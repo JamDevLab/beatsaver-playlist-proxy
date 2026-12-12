@@ -1,0 +1,18 @@
+services:
+  beatsaver-proxy:
+    build: .
+    container_name: beatsaver-proxy
+    env_file: .env                         # credentials and settings, see .env.example
+    ports:
+      - "5000:5000"
+    volumes:
+      - beatsaver-data:/data               # keeps login cookies across restarts
+    restart: unless-stopped
+    user: "1000:1000"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs: [/tmp]
+
+volumes:
+  beatsaver-data:
