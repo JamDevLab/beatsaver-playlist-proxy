@@ -22,6 +22,8 @@ log = logging.getLogger("beatsaver-proxy")
 
 LOGIN_URL = "https://beatsaver.com/login"
 PLAYLIST_URL_TEMPLATE = "https://api.beatsaver.com/playlists/id/{playlist_id}/download"
+TIMEOUT = 15  # seconds; without it one stalled connection blocks every playlist
+RELOGIN_INTERVAL = 300  # seconds; a wrong playlist ID must not log in again on every request
 LEGACY_SYNC_PATH = "/playlist.bplist/download"
 
 HEADERS = {
@@ -114,6 +116,7 @@ class PlaylistProxy:
         self._clock = clock
         self._cache = {}  # playlist_id -> (data, fetched_at)
         self._session_ready = False
+        self._last_login = None
         # Flask serves requests in threads; one lock avoids parallel logins/fetches.
         self._lock = threading.Lock()
 
@@ -134,8 +137,12 @@ class PlaylistProxy:
             }
             for c in self.session.cookies
         ]
-        with open(self.config.cookie_file, "w", encoding="utf-8") as f:
+        tmp = self.config.cookie_file + ".tmp"
+        # 0600: the cookies are a live session
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
             json.dump(cookies, f)
+        os.replace(tmp, self.config.cookie_file)
 
     def load_cookies(self) -> bool:
         if not os.path.exists(self.config.cookie_file):
@@ -161,8 +168,9 @@ class PlaylistProxy:
 
     def login(self):
         log.info("Logging into BeatSaver...")
+        self._last_login = self._clock()
         # The GET sets the initial session cookies, the POST mimics the browser form.
-        r = self.session.get(LOGIN_URL, headers=HEADERS)
+        r = self.session.get(LOGIN_URL, headers=HEADERS, timeout=TIMEOUT)
         r.raise_for_status()
 
         r = self.session.post(
@@ -170,6 +178,7 @@ class PlaylistProxy:
             data={"username": self.config.username, "password": self.config.password},
             headers=HEADERS,
             allow_redirects=True,
+            timeout=TIMEOUT,
         )
         r.raise_for_status()
 
@@ -199,7 +208,9 @@ class PlaylistProxy:
     # --- playlist ------------------------------------------------------
 
     def fetch(self, playlist_id: str) -> str:
-        r = self.session.get(self.config.playlist_url(playlist_id), headers=HEADERS)
+        r = self.session.get(
+            self.config.playlist_url(playlist_id), headers=HEADERS, timeout=TIMEOUT
+        )
         r.raise_for_status()
         try:
             valid = isinstance(json.loads(r.text), dict)
@@ -209,16 +220,22 @@ class PlaylistProxy:
             raise InvalidPlaylistError(f"Response for playlist {playlist_id} is not a playlist")
         return r.text
 
+    def _just_logged_in(self) -> bool:
+        last = self._last_login
+        return last is not None and self._clock() - last < RELOGIN_INTERVAL
+
     def _fetch_with_relogin(self, playlist_id: str) -> str:
         self.ensure_session()
         try:
             return self.fetch(playlist_id)
         except requests.HTTPError as e:
             # BeatSaver may hide private playlists behind 404 instead of 401/403.
-            if e.response is None or e.response.status_code not in (401, 403, 404):
+            status = None if e.response is None else e.response.status_code
+            if status not in (401, 403, 404) or self._just_logged_in():
                 raise
-        except InvalidPlaylistError:
-            pass  # likely redirected to the login page
+        except InvalidPlaylistError:  # likely redirected to the login page
+            if self._just_logged_in():
+                raise
         log.info("Session seems expired, logging in again")
         self.login()
         return self.fetch(playlist_id)
@@ -292,6 +309,8 @@ def main():
         proxy.ensure_session()  # fail fast on bad credentials
     except LoginError as e:
         raise SystemExit(str(e)) from None
+    except requests.RequestException as e:
+        log.warning("BeatSaver is not reachable (%s), logging in on the first request", e)
     create_app(proxy).run(host="0.0.0.0", port=config.port)
 
 

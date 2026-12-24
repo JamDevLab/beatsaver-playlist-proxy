@@ -337,6 +337,40 @@ def test_repeated_auth_error_is_not_retried_forever(config):
     assert session.logins == 1
 
 
+def test_wrong_playlist_id_does_not_login_on_every_request(config):
+    p, session, clock = make_proxy(config, [(404, "")] * 5)
+    for _ in range(2):
+        with pytest.raises(requests.HTTPError):
+            p.get_playlist()
+        clock.now += 60
+    assert session.logins == 1
+    clock.now += proxy.RELOGIN_INTERVAL
+    with pytest.raises(requests.HTTPError):
+        p.get_playlist()
+    assert session.logins == 2
+
+
+def test_every_request_has_a_timeout(config, monkeypatch):
+    p, session, _ = make_proxy(config, [(200, '{"t":"ok"}')], cookies=False)
+    seen = []
+    for name in ("get", "post"):
+        real = getattr(session, name)
+
+        def call(url, real=real, **kwargs):
+            seen.append(kwargs.get("timeout"))
+            return real(url, **kwargs)
+
+        monkeypatch.setattr(session, name, call)
+    p.get_playlist()
+    assert seen == [proxy.TIMEOUT] * 3
+
+
+def test_cookie_file_is_private(config):
+    p, _, _ = make_proxy(config, [(200, '{"t":"ok"}')], cookies=False)
+    p.get_playlist()
+    assert Path(config.cookie_file).stat().st_mode & 0o777 == 0o600
+
+
 def test_server_error_without_cache_reraised_without_login(config):
     p, session, _ = make_proxy(config, [(500, "")])
     with pytest.raises(requests.HTTPError) as exc:
