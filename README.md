@@ -111,7 +111,7 @@ All settings are environment variables.
 | `SERVER_BASE_URL`    | yes      |                          | URL under which Beat Saber reaches the proxy, e.g. `http://192.168.1.10:5000` |
 | `CACHE_TIME`         | no       | `10`                     | Cache duration in seconds                                |
 | `COOKIE_FILE`        | no       | `beatsaver_cookies.json` (`/data/...` in Docker) | Where login cookies are stored   |
-| `PORT`               | no       | `5000`                   | Listening port                                           |
+| `PORT`               | no       | `5000`                   | Listening port. With Docker, change the right-hand side of `ports` too (`"5000:<PORT>"`) |
 
 | Path                                | Description                                  |
 |-------------------------------------|----------------------------------------------|

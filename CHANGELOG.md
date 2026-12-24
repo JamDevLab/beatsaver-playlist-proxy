@@ -17,6 +17,8 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 - Requests to BeatSaver have a time limit. A stalled connection no longer blocks all playlists.
 - A deleted or mistyped playlist ID no longer logs in again on every request, only once every 5 minutes.
 - The container starts even when BeatSaver is unreachable, and logs in on the first request.
+- Umlauts and other special characters in playlist and song names always arrive intact.
+- An answer without a song list is no longer passed on as a playlist; the last good copy is served instead.
 
 ## [0.1.0] - 2026-12-12
 

@@ -213,12 +213,14 @@ class PlaylistProxy:
         )
         r.raise_for_status()
         try:
-            valid = isinstance(json.loads(r.text), dict)
+            # Not r.text: without a charset in the answer requests guesses the encoding.
+            text = r.content.decode("utf-8-sig")
+            data = json.loads(text)
         except ValueError:
-            valid = False
-        if not valid:
+            data = None
+        if not isinstance(data, dict) or not isinstance(data.get("songs"), list):
             raise InvalidPlaylistError(f"Response for playlist {playlist_id} is not a playlist")
-        return r.text
+        return text
 
     def _just_logged_in(self) -> bool:
         last = self._last_login

@@ -17,6 +17,8 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 - Anfragen an BeatSaver haben ein Zeitlimit. Eine hängende Verbindung blockiert nicht mehr alle Playlists.
 - Eine gelöschte oder vertippte Playlist-ID löst nicht mehr bei jeder Anfrage eine Anmeldung aus, sondern höchstens alle 5 Minuten.
 - Der Container startet auch, wenn BeatSaver nicht erreichbar ist, und meldet sich bei der ersten Anfrage an.
+- Umlaute und andere Sonderzeichen in Playlist- und Songnamen kommen immer richtig an.
+- Eine Antwort ohne Songliste wird nicht mehr als Playlist weitergegeben; stattdessen kommt die letzte gute Kopie.
 
 ## [0.1.0] - 2026-12-12
 

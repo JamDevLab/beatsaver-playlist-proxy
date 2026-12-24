@@ -113,7 +113,7 @@ Alle Einstellungen sind Umgebungsvariablen.
 | `SERVER_BASE_URL`    | ja      |                          | URL, unter der Beat Saber den Proxy erreicht, z. B. `http://192.168.1.10:5000` |
 | `CACHE_TIME`         | nein    | `10`                     | Cache-Dauer in Sekunden                                  |
 | `COOKIE_FILE`        | nein    | `beatsaver_cookies.json` (`/data/...` in Docker) | Speicherort der Login-Cookies    |
-| `PORT`               | nein    | `5000`                   | Port, auf dem der Proxy lauscht                          |
+| `PORT`               | nein    | `5000`                   | Port, auf dem der Proxy lauscht. Bei Docker auch die rechte Seite von `ports` anpassen (`"5000:<PORT>"`) |
 
 | Pfad                                | Beschreibung                                 |
 |-------------------------------------|----------------------------------------------|

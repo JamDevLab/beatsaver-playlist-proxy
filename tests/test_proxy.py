@@ -212,10 +212,10 @@ def test_load_cookies_empty_list(config):
 
 
 def test_corrupt_cookie_file_triggers_login(config):
-    p, session, _ = make_proxy(config, [(200, '{"t":"ok"}')], cookies=False)
+    p, session, _ = make_proxy(config, [(200, '{"t":"ok","songs":[]}')], cookies=False)
     with open(config.cookie_file, "w", encoding="utf-8") as f:
         f.write("garbage")
-    assert p.get_playlist() == '{"t":"ok"}'
+    assert p.get_playlist() == '{"t":"ok","songs":[]}'
     assert session.logins == 1
 
 
@@ -250,35 +250,39 @@ def test_login_error_is_runtime_error():
 
 
 def test_cache_hit_within_cache_time(config):
-    p, session, clock = make_proxy(config, [(200, '{"t":"a"}'), (200, '{"t":"b"}')])
-    assert p.get_playlist() == '{"t":"a"}'
+    p, session, clock = make_proxy(
+        config, [(200, '{"t":"a","songs":[]}'), (200, '{"t":"b","songs":[]}')]
+    )
+    assert p.get_playlist() == '{"t":"a","songs":[]}'
     clock.now += 5
-    assert p.get_playlist() == '{"t":"a"}'
+    assert p.get_playlist() == '{"t":"a","songs":[]}'
     assert session.fetches == 1
 
 
 def test_refetch_after_expiry(config):
-    p, session, clock = make_proxy(config, [(200, '{"t":"a"}'), (200, '{"t":"b"}')])
+    p, session, clock = make_proxy(
+        config, [(200, '{"t":"a","songs":[]}'), (200, '{"t":"b","songs":[]}')]
+    )
     p.get_playlist()
     clock.now += 11
-    assert p.get_playlist() == '{"t":"b"}'
+    assert p.get_playlist() == '{"t":"b","songs":[]}'
     assert session.fetches == 2
 
 
 def test_sync_url_set_on_fetched_data(config):
-    body = '{"syncURL":"https://api.beatsaver.com/old"}'
+    body = '{"songs":[],"syncURL":"https://api.beatsaver.com/old"}'
     p, _, _ = make_proxy(config, [(200, body)])
     assert json.loads(p.get_playlist())["syncURL"] == BASE + "/playlist.bplist/download"
 
 
 def test_missing_cookie_file_triggers_login(config):
-    p, session, _ = make_proxy(config, [(200, '{"t":"ok"}')], cookies=False)
+    p, session, _ = make_proxy(config, [(200, '{"t":"ok","songs":[]}')], cookies=False)
     p.get_playlist()
     assert session.logins == 1
 
 
 def test_valid_cookie_file_skips_login(config):
-    p, session, _ = make_proxy(config, [(200, '{"t":"ok"}')])
+    p, session, _ = make_proxy(config, [(200, '{"t":"ok","songs":[]}')])
     p.get_playlist()
     assert session.logins == 0
     assert session.cookies.get("sid") == "saved"
@@ -286,30 +290,34 @@ def test_valid_cookie_file_skips_login(config):
 
 @pytest.mark.parametrize("status", [401, 403])
 def test_auth_error_triggers_one_relogin(config, status):
-    p, session, _ = make_proxy(config, [(status, ""), (200, '{"t":"ok"}')])
-    assert p.get_playlist() == '{"t":"ok"}'
+    p, session, _ = make_proxy(config, [(status, ""), (200, '{"t":"ok","songs":[]}')])
+    assert p.get_playlist() == '{"t":"ok","songs":[]}'
     assert session.logins == 1
     assert session.fetches == 2
 
 
 def test_not_found_triggers_one_relogin(config):
     # BeatSaver may answer 404 for a private playlist when the session is gone.
-    p, session, _ = make_proxy(config, [(404, ""), (200, '{"t":"ok"}')])
-    assert p.get_playlist() == '{"t":"ok"}'
+    p, session, _ = make_proxy(config, [(404, ""), (200, '{"t":"ok","songs":[]}')])
+    assert p.get_playlist() == '{"t":"ok","songs":[]}'
     assert session.logins == 1
 
 
 def test_login_page_instead_of_playlist_triggers_relogin(config):
-    p, session, _ = make_proxy(config, [(200, "<html>login</html>"), (200, '{"t":"ok"}')])
-    assert p.get_playlist() == '{"t":"ok"}'
+    p, session, _ = make_proxy(
+        config, [(200, "<html>login</html>"), (200, '{"t":"ok","songs":[]}')]
+    )
+    assert p.get_playlist() == '{"t":"ok","songs":[]}'
     assert session.logins == 1
 
 
 def test_invalid_response_is_never_cached(config):
-    p, session, clock = make_proxy(config, [(200, '{"t":"a"}'), (200, "<html>"), (200, "<html>")])
+    p, session, clock = make_proxy(
+        config, [(200, '{"t":"a","songs":[]}'), (200, "<html>"), (200, "<html>")]
+    )
     p.get_playlist()
     clock.now += 11
-    assert p.get_playlist() == '{"t":"a"}'  # stale copy, not the HTML
+    assert p.get_playlist() == '{"t":"a","songs":[]}'  # stale copy, not the HTML
     assert session.logins == 1
 
 
@@ -319,14 +327,29 @@ def test_invalid_response_without_cache_raises(config):
         p.get_playlist()
 
 
+@pytest.mark.parametrize("body", ['{"error":"x"}', '{"songs":null}', "[]"])
+def test_answer_without_songs_is_not_a_playlist(config, body):
+    p, _, _ = make_proxy(config, [(200, body), (200, body)])
+    with pytest.raises(InvalidPlaylistError):
+        p.get_playlist()
+
+
+def test_playlist_is_read_as_utf8_whatever_the_header_says(config):
+    p, session, _ = make_proxy(config, [])
+    resp = make_response(200, '{"playlistTitle":"Für später","songs":[]}')
+    resp.encoding = "latin-1"
+    session.get = lambda url, **kwargs: resp
+    assert "Für später" in p.get_playlist()
+
+
 def test_login_survives_unwritable_cookie_file(config, monkeypatch):
-    p, session, _ = make_proxy(config, [(200, '{"t":"ok"}')], cookies=False)
+    p, session, _ = make_proxy(config, [(200, '{"t":"ok","songs":[]}')], cookies=False)
 
     def fail():
         raise OSError("read-only")
 
     monkeypatch.setattr(p, "save_cookies", fail)
-    assert p.get_playlist() == '{"t":"ok"}'
+    assert p.get_playlist() == '{"t":"ok","songs":[]}'
     assert session.logins == 1
 
 
@@ -351,7 +374,7 @@ def test_wrong_playlist_id_does_not_login_on_every_request(config):
 
 
 def test_every_request_has_a_timeout(config, monkeypatch):
-    p, session, _ = make_proxy(config, [(200, '{"t":"ok"}')], cookies=False)
+    p, session, _ = make_proxy(config, [(200, '{"t":"ok","songs":[]}')], cookies=False)
     seen = []
     for name in ("get", "post"):
         real = getattr(session, name)
@@ -366,7 +389,7 @@ def test_every_request_has_a_timeout(config, monkeypatch):
 
 
 def test_cookie_file_is_private(config):
-    p, _, _ = make_proxy(config, [(200, '{"t":"ok"}')], cookies=False)
+    p, _, _ = make_proxy(config, [(200, '{"t":"ok","songs":[]}')], cookies=False)
     p.get_playlist()
     assert Path(config.cookie_file).stat().st_mode & 0o777 == 0o600
 
@@ -384,23 +407,23 @@ def test_server_error_without_cache_reraised_without_login(config):
 
 @pytest.mark.parametrize("failure", [requests.ConnectionError("down"), (500, "")])
 def test_stale_copy_served_on_fetch_failure(config, failure):
-    p, session, clock = make_proxy(config, [(200, '{"t":"a"}'), failure])
-    assert p.get_playlist() == '{"t":"a"}'
+    p, session, clock = make_proxy(config, [(200, '{"t":"a","songs":[]}'), failure])
+    assert p.get_playlist() == '{"t":"a","songs":[]}'
     clock.now += 11
-    assert p.get_playlist() == '{"t":"a"}'
+    assert p.get_playlist() == '{"t":"a","songs":[]}'
     assert session.fetches == 2
     # The failed attempt reset the timer: no new fetch within cache_time.
     clock.now += 5
-    assert p.get_playlist() == '{"t":"a"}'
+    assert p.get_playlist() == '{"t":"a","songs":[]}'
     assert session.fetches == 2
 
 
 def test_stale_copy_served_when_relogin_fails(config):
-    p, session, clock = make_proxy(config, [(200, '{"t":"a"}'), (401, "")])
+    p, session, clock = make_proxy(config, [(200, '{"t":"a","songs":[]}'), (401, "")])
     p.get_playlist()
     session.post_url = LOGIN_FAILED_URL
     clock.now += 11
-    assert p.get_playlist() == '{"t":"a"}'
+    assert p.get_playlist() == '{"t":"a","songs":[]}'
 
 
 def test_connection_error_without_cache_propagates(config):
@@ -414,19 +437,23 @@ def test_connection_error_without_cache_propagates(config):
 
 def test_playlists_cached_independently(config):
     cfg = Config(**{**config.__dict__, "playlist_ids": ("1", "2")})
-    replies = [(200, '{"t":"one"}'), (200, '{"t":"two"}'), (200, '{"t":"one2"}')]
+    replies = [
+        (200, '{"t":"one","songs":[]}'),
+        (200, '{"t":"two","songs":[]}'),
+        (200, '{"t":"one2","songs":[]}'),
+    ]
     p, session, clock = make_proxy(cfg, replies)
-    assert p.get_playlist("1") == '{"t":"one"}'
-    assert p.get_playlist("2") == '{"t":"two"}'
-    assert p.get_playlist("1") == '{"t":"one"}'  # cache hit
+    assert p.get_playlist("1") == '{"t":"one","songs":[]}'
+    assert p.get_playlist("2") == '{"t":"two","songs":[]}'
+    assert p.get_playlist("1") == '{"t":"one","songs":[]}'  # cache hit
     assert session.fetched_urls == [cfg.playlist_url("1"), cfg.playlist_url("2")]
     clock.now += 11
-    assert p.get_playlist("1") == '{"t":"one2"}'
+    assert p.get_playlist("1") == '{"t":"one2","songs":[]}'
     assert session.fetched_urls[-1] == cfg.playlist_url("1")
 
 
 def test_default_playlist_used_without_id(config):
-    p, session, _ = make_proxy(config, [(200, '{"t":"a"}')])
+    p, session, _ = make_proxy(config, [(200, '{"t":"a","songs":[]}')])
     p.get_playlist()
     assert "/id/42/" in session.fetched_urls[0]
 
@@ -437,7 +464,7 @@ def test_default_playlist_used_without_id(config):
 @pytest.fixture
 def client_and_session(config):
     cfg = Config(**{**config.__dict__, "playlist_ids": ("1", "2")})
-    body = '{"syncURL":"https://api.beatsaver.com/old","image":"https://beatsaver.com/i.png"}'
+    body = '{"songs":[],"syncURL":"https://api.beatsaver.com/old","image":"https://beatsaver.com/i.png"}'
     p, session, _ = make_proxy(cfg, [(200, body)] * 6)
     return create_app(p).test_client(), session
 
