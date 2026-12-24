@@ -9,6 +9,14 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 ### Geändert
 
 - Der Schnellstart legt den Login in eine `.env`-Datei statt in die Compose-Datei; die `docker-compose.yml` im Repo nutzt das veröffentlichte Image.
+- Die Cookie-Datei wird in einem Schritt geschrieben und ist nur für ihren Besitzer lesbar.
+- Ein Release wird nur veröffentlicht, wenn die Tests bestehen.
+
+### Behoben
+
+- Anfragen an BeatSaver haben ein Zeitlimit. Eine hängende Verbindung blockiert nicht mehr alle Playlists.
+- Eine gelöschte oder vertippte Playlist-ID löst nicht mehr bei jeder Anfrage eine Anmeldung aus, sondern höchstens alle 5 Minuten.
+- Der Container startet auch, wenn BeatSaver nicht erreichbar ist, und meldet sich bei der ersten Anfrage an.
 
 ## [0.1.0] - 2026-12-12
 

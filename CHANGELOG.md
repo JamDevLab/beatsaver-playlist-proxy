@@ -9,6 +9,14 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 ### Changed
 
 - The quick start keeps the login in a `.env` file instead of the compose file; the repository's `docker-compose.yml` uses the published image.
+- The cookie file is written in one step and readable only by its owner.
+- A release is only published when the tests pass.
+
+### Fixed
+
+- Requests to BeatSaver have a time limit. A stalled connection no longer blocks all playlists.
+- A deleted or mistyped playlist ID no longer logs in again on every request, only once every 5 minutes.
+- The container starts even when BeatSaver is unreachable, and logs in on the first request.
 
 ## [0.1.0] - 2026-12-12
 
