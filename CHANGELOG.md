@@ -6,6 +6,8 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-30
+
 ### Changed
 
 - The quick start keeps the login in a `.env` file instead of the compose file; the repository's `docker-compose.yml` uses the published image.
@@ -31,5 +33,6 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 - Login cookies are persisted as JSON in `/data`.
 - Docker image for amd64 and arm64 with healthcheck and a `/health` endpoint.
 
-[Unreleased]: https://github.com/JamDevLab/beatsaver-playlist-proxy/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/JamDevLab/beatsaver-playlist-proxy/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/JamDevLab/beatsaver-playlist-proxy/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/JamDevLab/beatsaver-playlist-proxy/releases/tag/v0.1.0
